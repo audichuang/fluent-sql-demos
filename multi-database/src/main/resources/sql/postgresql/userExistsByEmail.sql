@@ -1,0 +1,1 @@
+SELECT COUNT(*) FROM test_users WHERE email_address = :email

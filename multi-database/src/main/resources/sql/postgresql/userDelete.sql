@@ -1,0 +1,1 @@
+DELETE FROM test_users WHERE user_id = :userId

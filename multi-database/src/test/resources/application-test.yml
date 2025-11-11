@@ -1,0 +1,73 @@
+# Test Configuration
+server:
+  port: 0  # Random port for testing
+
+spring:
+  # Database Configuration for Testing
+  datasource:
+    postgresql-ai:
+      jdbc-url: jdbc:postgresql://192.168.31.105:5444/fluent_sql_test
+      username: root
+      password: VZq9rWbC3oJYFYdDrjT6edewVHQEKNCBWPDnyqxKyzMTE3CoozBrWnYsi6KkpwKujcFKDytQCrxhTbcxsAB2vswcVgQc9ieYvtpP
+      driver-class-name: org.postgresql.Driver
+      hikari:
+        maximum-pool-size: 10
+        minimum-idle: 2
+        connection-timeout: 30000
+        idle-timeout: 600000
+        max-lifetime: 1800000
+        validation-timeout: 5000
+        leak-detection-threshold: 60000
+
+  # JPA Configuration
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: false
+        use_sql_comments: false
+
+# FluentSQL Configuration
+fluent:
+  sql:
+    debug:
+      enabled: true
+    datasources:
+      postgresql-ai:
+        type: postgresql
+        enabled: true
+
+# Logging Configuration for Tests
+logging:
+  level:
+    root: INFO
+    com.example: DEBUG
+    cub.inv.svc.adv.fluent: DEBUG
+    org.springframework.test: INFO
+    io.restassured: INFO
+    org.springframework.web: INFO
+    org.hibernate.SQL: WARN
+    org.hibernate.type.descriptor.sql.BasicBinder: WARN
+
+# SpringDoc Configuration (for API documentation in tests)
+springdoc:
+  api-docs:
+    enabled: true
+    path: /api-docs
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+
+# Test-specific settings
+test:
+  data:
+    cleanup:
+      enabled: true
+    seeding:
+      enabled: true
+    performance:
+      concurrent-users: 10
+      requests-per-user: 20

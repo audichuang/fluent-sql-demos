@@ -1,0 +1,1 @@
+DELETE FROM test_users WHERE user_name LIKE '%test%' OR user_name LIKE '%perf%' OR user_name LIKE '%search%'

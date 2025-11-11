@@ -1,0 +1,2 @@
+org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
+cub.inv.svc.adv.fluent.autoconfigure.FluentSqlAutoConfiguration

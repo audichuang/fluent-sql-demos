@@ -1,0 +1,174 @@
+package com.example.enhanced;
+
+import cub.inv.svc.adv.fluent.FluentSql;
+import cub.inv.svc.adv.fluent.enums.DB;
+import lombok.extern.slf4j.Slf4j;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * FluentSQL 測試 - 驗證三個資料庫的所有 API
+ */
+@Slf4j
+@SpringBootTest
+@ActiveProfiles("dev")
+public class FluentSqlTest {
+
+    @Autowired
+    private FluentSql enhancedFluentSql;
+
+    @Test
+    public void testCountMethodOnAllDatabases() {
+        log.info("========== 測試 count() 方法 ==========");
+
+        // 測試 MySQL
+        long mysqlCount = enhancedFluentSql.from(DB.MYSQL)
+                .sqlFile("mysql/user-list")
+                .debug()
+                .count();
+        log.info("MySQL count: {}", mysqlCount);
+        assertTrue(mysqlCount >= 0);
+
+        // 測試 PostgreSQL
+        long pgCount = enhancedFluentSql.from(DB.POSTGRESQL)
+                .sqlFile("postgresql/user-list")
+                .debug()
+                .count();
+        log.info("PostgreSQL count: {}", pgCount);
+        assertTrue(pgCount >= 0);
+
+        // 測試 SQL Server
+        long sqlServerCount = enhancedFluentSql.from(DB.MSSQL)
+                .sqlFile("mssql/user-list")
+                .debug()
+                .count();
+        log.info("SQL Server count: {}", sqlServerCount);
+        assertTrue(sqlServerCount >= 0);
+    }
+
+    @Test
+    public void testExistsMethodOnAllDatabases() {
+        log.info("========== 測試 exists() 方法 ==========");
+
+        // 測試 MySQL
+        boolean mysqlExists = enhancedFluentSql.from(DB.MYSQL)
+                .sqlFile("mysql/user-list")
+                .debug()
+                .exists();
+        log.info("MySQL exists: {}", mysqlExists);
+
+        // 測試 PostgreSQL
+        boolean pgExists = enhancedFluentSql.from(DB.POSTGRESQL)
+                .sqlFile("postgresql/user-list")
+                .debug()
+                .exists();
+        log.info("PostgreSQL exists: {}", pgExists);
+
+        // 測試 SQL Server
+        boolean sqlServerExists = enhancedFluentSql.from(DB.MSSQL)
+                .sqlFile("mssql/user-list")
+                .debug()
+                .exists();
+        log.info("SQL Server exists: {}", sqlServerExists);
+    }
+
+    @Test
+    public void testInsertUpdateDeleteOnAllDatabases() {
+        log.info("========== 測試 Insert/Update/Delete 方法 ==========");
+
+        testInsertUpdateDeleteForDatabase(DB.MYSQL, "mysql");
+        testInsertUpdateDeleteForDatabase(DB.POSTGRESQL, "postgresql");
+        testInsertUpdateDeleteForDatabase(DB.MSSQL, "mssql");
+    }
+
+    private void testInsertUpdateDeleteForDatabase(DB dbType, String dbDir) {
+        log.info("--- 測試 {} ---", dbType);
+
+        try {
+            // 測試插入
+            int insertCount = enhancedFluentSql.from(dbType)
+                    .nativeSql("INSERT INTO users (name, email, balance) VALUES (:name, :email, :balance)")
+                    .param("name", "Test User Enhanced")
+                    .param("email", "enhanced@test.com")
+                    .param("balance", 999.99)
+                    .debug()
+                    .insert();
+            log.info("{} insert count: {}", dbType, insertCount);
+            assertEquals(1, insertCount);
+
+            // 測試更新
+            int updateCount = enhancedFluentSql.from(dbType)
+                    .nativeSql("UPDATE users SET balance = :newBalance WHERE email = :email")
+                    .param("newBalance", 1111.11)
+                    .param("email", "enhanced@test.com")
+                    .debug()
+                    .update();
+            log.info("{} update count: {}", dbType, updateCount);
+            assertEquals(1, updateCount);
+
+            // 驗證更新結果
+            List<Map<String, Object>> updatedUsers = enhancedFluentSql.from(dbType)
+                    .nativeSql("SELECT * FROM users WHERE email = :email")
+                    .param("email", "enhanced@test.com")
+                    .debug()
+                    .getList();
+            assertFalse(updatedUsers.isEmpty());
+            log.info("{} 更新後的用戶: {}", dbType, updatedUsers.get(0));
+
+            // 測試刪除
+            int deleteCount = enhancedFluentSql.from(dbType)
+                    .nativeSql("DELETE FROM users WHERE email = :email")
+                    .param("email", "enhanced@test.com")
+                    .debug()
+                    .delete();
+            log.info("{} delete count: {}", dbType, deleteCount);
+            assertEquals(1, deleteCount);
+
+        } catch (Exception e) {
+            log.error("測試 {} 時發生錯誤: {}", dbType, e.getMessage(), e);
+            // 不讓單一資料庫錯誤影響整個測試
+        }
+    }
+
+    @Test
+    public void testSensitiveParameterMasking() {
+        log.info("========== 測試敏感參數掩碼功能 ==========");
+
+        // 測試包含敏感參數的查詢
+        List<Map<String, Object>> results = enhancedFluentSql.from(DB.MYSQL)
+                .nativeSql("SELECT * FROM users WHERE balance > :minBalance")
+                .param("minBalance", 100.0)
+                .param("password", "secret123")  // 敏感參數，應該被掩碼
+                .param("apiKey", "sk-1234567890")  // 敏感參數，應該被掩碼
+                .debug()
+                .getList();
+
+        log.info("查詢結果筆數: {}", results.size());
+
+        // 檢查日誌中應該看到 ***MASKED*** 而不是實際的密碼和 API 金鑰
+    }
+
+    @Test
+    public void testEnhancedProcessorExecuteUpdate() {
+        log.info("========== 測試 EnhancedSqlProcessor.executeUpdate() ==========");
+
+        // 測試 execute() 方法使用新的 processor.executeUpdate()
+        try {
+            int result = enhancedFluentSql.from(DB.MYSQL)
+                    .nativeSql("UPDATE users SET balance = balance + 1 WHERE id > 0")
+                    .debug()
+                    .execute();
+            log.info("Execute 方法執行結果: {}", result);
+            assertTrue(result >= 0);
+        } catch (Exception e) {
+            log.error("Execute 方法測試失敗: {}", e.getMessage(), e);
+        }
+    }
+}

@@ -1,11 +1,13 @@
--- Find user by ID in PostgreSQL
 SELECT
-    user_id,
-    user_name,
+    id,
+    username,
     email,
+    full_name,
     age,
     is_active,
+    balance,
     created_at,
-    updated_at
+    updated_at,
+    description
 FROM users
-WHERE user_id = :userId
+WHERE id = :userId

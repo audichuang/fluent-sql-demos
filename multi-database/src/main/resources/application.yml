@@ -1,99 +1,166 @@
 server:
   port: 8080
+  servlet:
+    context-path: /
 
 spring:
   application:
-    name: fluent-sql-demo-multi-db
+    name: fluent-sql-test
 
-  # PostgreSQL DataSource
-  datasource:
-    postgresql-ai:
-      jdbc-url: jdbc:postgresql://192.168.31.105:5444/fluent_sql_test
-      username: postgres
-      password: postgres
-      driver-class-name: org.postgresql.Driver
-      hikari:
-        pool-name: PostgreSQL-Pool
-        maximum-pool-size: 10
-        minimum-idle: 5
-        connection-timeout: 30000
-
-    # MySQL DataSource
-    mysql-main:
-      jdbc-url: jdbc:mysql://localhost:3307/test_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      username: root
-      password: root
-      driver-class-name: com.mysql.cj.jdbc.Driver
-      hikari:
-        pool-name: MySQL-Pool
-        maximum-pool-size: 10
-        minimum-idle: 5
-        connection-timeout: 30000
-
-    # SQL Server DataSource
-    mssql:
-      jdbc-url: jdbc:sqlserver://192.168.31.247:1433;databaseName=test_db;encrypt=false;trustServerCertificate=true
-      username: sa
-      password: Aa123456
-      driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
-      hikari:
-        pool-name: MSSQL-Pool
-        maximum-pool-size: 10
-        minimum-idle: 5
-        connection-timeout: 30000
-
-    # Oracle DataSource
-    oracle:
-      jdbc-url: jdbc:oracle:thin:@192.168.31.247:1521:XEPDB1
-      username: system
-      password: oracle
-      driver-class-name: oracle.jdbc.OracleDriver
-      hikari:
-        pool-name: Oracle-Pool
-        maximum-pool-size: 10
-        minimum-idle: 5
-        connection-timeout: 30000
-
-  # JPA Configuration
+  # JPA 配置
   jpa:
-    show-sql: false
-    open-in-view: false
+    show-sql: false  # 由 FluentSQL 控制 SQL 顯示
     properties:
       hibernate:
         format_sql: true
-        dialect: org.hibernate.dialect.PostgreSQLDialect
+        use_sql_comments: true
+        dialect: org.hibernate.dialect.MySQLDialect
+        temp:
+          use_jdbc_metadata_defaults: false
+    open-in-view: false
+    defer-datasource-initialization: true
 
-# FluentSQL Configuration
+  # Jackson JSON 配置
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+      indent-output: true
+    deserialization:
+      fail-on-unknown-properties: false
+    time-zone: Asia/Taipei
+
+# FluentSQL 框架配置
 fluent:
   sql:
+    # 新版多實例配置
     instances:
-      postgresql-ai:
-        enabled: true
-        type: postgresql
-        primary: true
       mysql-main:
-        enabled: true
         type: mysql
-        primary: true
-      mssql:
         enabled: true
+        primary: true
+      postgresql-main:
+        type: postgresql
+        enabled: true
+        primary: true
+      postgresql-ai:
+        type: postgresql
+        enabled: true
+        primary: false
+      mssql-main:
         type: mssql
-        primary: true
-      oracle:
         enabled: true
+        primary: true
+      oracle-main:
         type: oracle
+        enabled: true
         primary: true
 
-    # Global settings
-    show-sql: true
-    trim: true
-    sql-path: "sql/"
-    condition-mode: ENHANCED
+    # 全域設定
+    show-sql: true      # 顯示 SQL 語句
+    trim: true          # 自動 trim 字串值
+    sql-path: "sql/"    # SQL 檔案路徑
 
-# Logging
+# 日誌配置
 logging:
   level:
-    io.github.fluentsql: DEBUG
-    io.github.audichuang.fluentsql: DEBUG
-    org.springframework.jdbc.core: DEBUG
+    root: INFO
+    com.example: DEBUG
+    cub.inv.svc.adv.fluent: DEBUG
+    cub.inv.svc.adv.fluent.enhanced: DEBUG
+    cub.cloud.db.utils.base: DEBUG
+    cub.cloud.db.utils.enhanced: DEBUG
+    org.springframework.orm.jpa: INFO
+    org.springframework.transaction: INFO
+    org.hibernate.SQL: INFO
+    org.hibernate.type.descriptor.sql.BasicBinder: INFO
+    com.zaxxer.hikari: INFO
+
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+
+  file:
+    name: logs/fluent-sql-test.log
+    max-size: 10MB
+    max-history: 30
+
+# 管理端點配置
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+# 應用資訊
+info:
+  app:
+    name: FluentSQL Test Application
+    description: Spring Boot application to test FluentSQL framework
+    version: 1.0.0
+    framework: FluentSQL
+    databases:
+      - MySQL 9.4.0 (localhost:3307/test_db)
+      - PostgreSQL Main (192.168.31.247:5444/fluent_test_db)
+      - PostgreSQL AI (192.168.31.105:5444/fluent_sql_test)
+      - SQL Server 2019 (192.168.31.247:1433/test_db)
+      - Oracle 21c XE (192.168.31.247:1521/XEPDB1)
+
+---
+# 開發環境配置
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+logging:
+  level:
+    com.example: DEBUG
+    cub.inv.svc.adv.fluent: DEBUG
+    cub.inv.svc.adv.fluent.enhanced: DEBUG
+    cub.cloud.db.utils.enhanced: DEBUG
     org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: DEBUG
+
+fluent:
+  sql:
+    show-sql: true
+    trim: true
+
+---
+# 測試環境配置
+spring:
+  config:
+    activate:
+      on-profile: test
+
+logging:
+  level:
+    root: WARN
+    com.example: INFO
+    cub.inv.svc.adv.fluent: INFO
+
+fluent:
+  sql:
+    show-sql: false
+    trim: true
+
+---
+# 生產環境配置
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+logging:
+  level:
+    root: WARN
+    com.example: INFO
+    cub.inv.svc.adv.fluent: WARN
+
+fluent:
+  sql:
+    show-sql: false
+    trim: true

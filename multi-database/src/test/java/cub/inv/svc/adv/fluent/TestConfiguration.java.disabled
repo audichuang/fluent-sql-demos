@@ -1,0 +1,56 @@
+package cub.inv.svc.adv.fluent;
+
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+
+import javax.sql.DataSource;
+import org.springframework.boot.jdbc.DataSourceBuilder;
+
+/**
+ * 測試配置類別
+ * 提供測試環境所需的 DataSource 和其他 Bean
+ */
+@TestConfiguration
+public class FluentSqlTestConfiguration {
+
+    /**
+     * 測試用的 H2 記憶體資料庫
+     */
+    @Bean("testDataSource")
+    @Primary
+    public DataSource testDataSource() {
+        return DataSourceBuilder.create()
+                .driverClassName("org.h2.Driver")
+                .url("jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE")
+                .username("sa")
+                .password("")
+                .build();
+    }
+
+    /**
+     * PostgreSQL 測試資料庫（使用 Testcontainers）
+     */
+    @Bean("postgresqlDataSource")
+    public DataSource postgresqlDataSource() {
+        return DataSourceBuilder.create()
+                .driverClassName("org.postgresql.Driver")
+                .url("jdbc:postgresql://localhost:5432/test")
+                .username("test")
+                .password("test")
+                .build();
+    }
+
+    /**
+     * MySQL 測試資料庫（使用 Testcontainers）
+     */
+    @Bean("mysqlDataSource")
+    public DataSource mysqlDataSource() {
+        return DataSourceBuilder.create()
+                .driverClassName("com.mysql.cj.jdbc.Driver")
+                .url("jdbc:mysql://localhost:3306/test")
+                .username("test")
+                .password("test")
+                .build();
+    }
+}

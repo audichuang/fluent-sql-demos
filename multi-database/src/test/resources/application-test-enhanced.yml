@@ -1,0 +1,190 @@
+# 增強測試環境配置
+# 專門為 FluentSQL 模式測試優化的配置
+
+spring:
+  application:
+    name: fluent-sql-mode-test
+
+  # 測試資料庫配置
+  datasource:
+    postgresql-ai:
+      url: jdbc:postgresql://192.168.31.105:5444/fluent_sql_test
+      username: root
+      password: VZq9rWbC3oJYFYdDrjT6edewVHQEKNCBWPDnyqxKyzMTE3CoozBrWnYsi6KkpwKujcFKDytQCrxhTbcxsAB2vswcVgQc9ieYvtpP
+      driver-class-name: org.postgresql.Driver
+      hikari:
+        pool-name: PostgreSQL-AI-Test-Pool
+        maximum-pool-size: 20
+        minimum-idle: 5
+        connection-timeout: 20000
+        idle-timeout: 300000
+        max-lifetime: 1200000
+        leak-detection-threshold: 60000
+
+  # JPA 測試配置
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false  # 預設關閉，測試中可以動態開啟
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        use_sql_comments: false  # 避免中文註解問題
+        jdbc:
+          batch_size: 25
+        order_inserts: true
+        order_updates: true
+
+  # SQL 初始化
+  sql:
+    init:
+      mode: always
+      data-locations:
+        - classpath:test-data-enhanced.sql
+      continue-on-error: false
+
+  # 測試配置
+  test:
+    database:
+      replace: none  # 不替換資料源
+
+# FluentSQL 測試專用配置
+fluent:
+  sql:
+    debug:
+      enabled: true  # 預設啟用 Debug 模式
+      detailed: true
+      performance-tracking: true
+
+    # 模式測試配置
+    mode:
+      default:
+        condition-handling: standard
+        order-by-sanitization: true
+        parameter-masking: true
+
+      enhanced:
+        condition-handling: smart
+        empty-value-filtering: true
+        null-value-filtering: true
+        array-filtering: true
+        performance-optimization: true
+
+      legacy:
+        condition-handling: preserve-all
+        backward-compatibility: true
+        empty-value-preservation: true
+        null-value-preservation: true
+
+    # 效能測試配置
+    performance:
+      benchmark:
+        warmup-iterations: 5
+        test-iterations: 20
+        timeout-seconds: 30
+
+      memory:
+        max-growth-mb: 100
+        gc-between-tests: true
+
+      concurrent:
+        max-threads: 20
+        operations-per-thread: 50
+
+# 日誌配置
+logging:
+  level:
+    root: INFO
+    com.example: DEBUG
+    cub.inv.svc.adv.fluent: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+    org.springframework.jdbc.core: DEBUG
+
+  pattern:
+    console: '%d{HH:mm:ss.SSS} [%thread] %-5level [%logger{36}] - %msg%n'
+    file: '%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%logger{50}] - %msg%n'
+
+# 管理端點配置（用於監控測試）
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# 測試專用設定
+test:
+  config:
+    # 測試資料設定
+    data:
+      users:
+        initial-count: 100
+        batch-size: 50
+
+      performance:
+        large-dataset-size: 2000
+        stress-test-duration: 60  # seconds
+
+    # 驗證設定
+    validation:
+      timeout:
+        single-operation: 5000    # 5 seconds
+        batch-operation: 30000    # 30 seconds
+        concurrent-operation: 60000  # 60 seconds
+
+      memory:
+        max-growth-per-operation: 10  # MB
+        max-total-growth: 100         # MB
+
+      performance:
+        max-operation-time: 1000      # 1 second
+        max-batch-time: 10000         # 10 seconds
+        max-concurrent-time: 30000    # 30 seconds
+
+# 安全設定（測試環境）
+security:
+  parameter-masking:
+    enabled: true
+    sensitive-patterns:
+      - password
+      - passwd
+      - pwd
+      - secret
+      - token
+      - key
+      - apikey
+      - api_key
+      - auth
+      - authorization
+      - credential
+      - credentials
+
+  thread-local:
+    cleanup-enabled: true
+    cleanup-timeout: 5000  # 5 seconds
+
+  sql-injection:
+    protection-enabled: true
+    order-by-sanitization: true
+
+# 測試環境特殊設定
+server:
+  port: 0  # 隨機端口
+  servlet:
+    context-path: /
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /api-docs
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
