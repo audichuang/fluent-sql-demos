@@ -1,0 +1,99 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: fluent-sql-demo-multi-db
+
+  # PostgreSQL DataSource
+  datasource:
+    postgresql-ai:
+      jdbc-url: jdbc:postgresql://192.168.31.105:5444/fluent_sql_test
+      username: postgres
+      password: postgres
+      driver-class-name: org.postgresql.Driver
+      hikari:
+        pool-name: PostgreSQL-Pool
+        maximum-pool-size: 10
+        minimum-idle: 5
+        connection-timeout: 30000
+
+    # MySQL DataSource
+    mysql-main:
+      jdbc-url: jdbc:mysql://localhost:3307/test_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      username: root
+      password: root
+      driver-class-name: com.mysql.cj.jdbc.Driver
+      hikari:
+        pool-name: MySQL-Pool
+        maximum-pool-size: 10
+        minimum-idle: 5
+        connection-timeout: 30000
+
+    # SQL Server DataSource
+    mssql:
+      jdbc-url: jdbc:sqlserver://192.168.31.247:1433;databaseName=test_db;encrypt=false;trustServerCertificate=true
+      username: sa
+      password: Aa123456
+      driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+      hikari:
+        pool-name: MSSQL-Pool
+        maximum-pool-size: 10
+        minimum-idle: 5
+        connection-timeout: 30000
+
+    # Oracle DataSource
+    oracle:
+      jdbc-url: jdbc:oracle:thin:@192.168.31.247:1521:XEPDB1
+      username: system
+      password: oracle
+      driver-class-name: oracle.jdbc.OracleDriver
+      hikari:
+        pool-name: Oracle-Pool
+        maximum-pool-size: 10
+        minimum-idle: 5
+        connection-timeout: 30000
+
+  # JPA Configuration
+  jpa:
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+# FluentSQL Configuration
+fluent:
+  sql:
+    instances:
+      postgresql-ai:
+        enabled: true
+        type: postgresql
+        primary: true
+      mysql-main:
+        enabled: true
+        type: mysql
+        primary: true
+      mssql:
+        enabled: true
+        type: mssql
+        primary: true
+      oracle:
+        enabled: true
+        type: oracle
+        primary: true
+
+    # Global settings
+    show-sql: true
+    trim: true
+    sql-path: "sql/"
+    condition-mode: ENHANCED
+
+# Logging
+logging:
+  level:
+    io.github.fluentsql: DEBUG
+    io.github.audichuang.fluentsql: DEBUG
+    org.springframework.jdbc.core: DEBUG
+    org.hibernate.SQL: DEBUG
